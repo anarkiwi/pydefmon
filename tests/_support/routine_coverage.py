@@ -5,7 +5,7 @@ every branch's two ways. A trial writes a random state into every variable of th
 and the tables its code reads, within what the player's own data can hold (opcode bytes hold
 the opcodes the code patches in, arranger rows are play rows or jumps to play rows, pointers
 lead into a pool of random stream bytes), binds the spec to that memory, runs the routine from
-an entry on a jennings :class:`~jennings.coverage._core.CoverageMPU` and the spec on a copy of
+an entry on a jennings :class:`~awhbitahl.coverage.CoverageMPU` and the spec on a copy of
 the memory, and reports which of the code the CPU ran and where the SID and the variables
 differ.
 """
@@ -15,15 +15,9 @@ from __future__ import annotations
 import random
 from typing import Dict, List, Set, Tuple
 
-from jennings.coverage._core import (
-    EXEC,
-    FALLTHRU,
-    TAKEN,
-    CoverageMap,
-    CoverageMPU,
-    is_branch,
-)
-from jennings.coverage.cfg import successors
+from awhbitahl.coverage import EXEC, FALLTHRU, TAKEN, CoverageMap, CoverageMPU
+from cloudchaymber.flow.graph import successors
+from cloudchaymber.isa import is_branch
 from pysidtracker import SidImage
 from pysidtracker.emu import run_to_rts
 from pysidtracker.playspec import compile_program, elaborate

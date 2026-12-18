@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from jennings.coverage._core import EXEC, FALLTHRU, TAKEN
+from awhbitahl.coverage import EXEC, FALLTHRU, TAKEN
 from pysidtracker import SidImage
 from pysidtracker.playspec import parse
 from pysidtracker.testing import resolve_tune

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from pypsid import PSID_MAGIC, RSID_MAGIC
 from pysidtracker.facets import (
     Facet,
     FacetRegistry,
@@ -42,7 +43,7 @@ CONTAINERS = ("psid", "rsid", "prg", *_PRG_CONTAINERS.values())
 
 def _container(song: Any) -> Optional[Finding]:
     raw = song.image_bytes
-    if raw[:4] in (b"PSID", b"RSID"):
+    if raw[:4] in (PSID_MAGIC, RSID_MAGIC):
         return Finding(raw[:4].decode().lower(), inferred("container magic"))
     if len(raw) < 2:
         return None

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from typing import Iterator, Mapping, Sequence
 
+from pypsid import PSID_MAGIC, RSID_MAGIC
 from pysidtracker import SidFormat, SidImage
 from pysidtracker.formats import SidFormatError, SpecBinding
 
@@ -46,7 +47,7 @@ def _metadata(song: DefmonSong) -> Sequence:
         released for bare PRG containers.
     """
     raw = song.image_bytes
-    if raw and raw[:4] in (b"PSID", b"RSID"):
+    if raw and raw[:4] in (PSID_MAGIC, RSID_MAGIC):
         header = SidImage.from_bytes(raw).header
         if header is not None:
             init = header.init_address or header.real_load_address
@@ -103,7 +104,7 @@ def _spec(song: DefmonSong) -> SpecBinding:
     if subtune is None:
         subtune = (image.header.start_song or 1) - 1
     raw = song.image_bytes
-    container = raw if raw[:4] in (b"PSID", b"RSID") else None
+    container = raw if raw[:4] in (PSID_MAGIC, RSID_MAGIC) else None
     return SpecBinding(
         spec(),
         spec_bind,

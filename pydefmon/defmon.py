@@ -69,11 +69,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from pypsid import PSID_MAGIC, RSID_MAGIC, write_psid
 from pysidtracker import BaseSidParser, SidError, SidImage, SidParseError, parse_prg
 from pysidtracker.facets import Entry, Variant
-from pysidtracker.header import write_psid
 from pysidtracker.locate import STATIC, Strategy, locate
-from pysidtracker.registers import PAL_CLOCK_HZ
+from vagrant_moses.memmap import PAL
 
 from pydefmon import _packer
 from pydefmon._load_format import (
@@ -283,7 +283,7 @@ class DefmonSong:
             ``$1700`` worktune is presented, or the replay's data layout
             cannot be mapped to the editor layout.
         """
-        if raw[:4] in (b"PSID", b"RSID"):
+        if raw[:4] in (PSID_MAGIC, RSID_MAGIC):
             return cls._from_replay(SidImage.from_bytes(raw), bytes(raw))
         if len(raw) < 4:
             raise DefmonParseError("file too short to contain a load address + body")
@@ -1477,7 +1477,7 @@ class PatternEvent:
         word = self.sid_freq_word()
         if word is None:
             return None
-        return word * PAL_CLOCK_HZ / (1 << 24)
+        return word * PAL.clock_hz / (1 << 24)
 
     def note_name(self) -> str:
         if self.note == 0:

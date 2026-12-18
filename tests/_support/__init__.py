@@ -15,7 +15,7 @@ from typing import List, Optional, Tuple
 from jennings.assembler import Assembler
 from jennings.devices.mpu6502 import MPU
 from pysidtracker import native_decrunch
-from pysidtracker.header import write_psid
+from pypsid import write_psid
 from pysidtracker.testing import (
     TuneFetchError,
     default_cache,

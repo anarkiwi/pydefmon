@@ -35,8 +35,9 @@ from __future__ import annotations
 
 from typing import List, Optional, Tuple
 
+from pypsid import PSID_MAGIC, RSID_MAGIC
 from pysidtracker import CodePattern, SidImage, find_code_first, parse_prg
-from pysidtracker import registers as reg
+from vagrant_moses.memmap import SID_BASE
 
 from pydefmon._layout import (
     LOAD_ADDRESS,
@@ -50,7 +51,7 @@ from pydefmon._layout import (
 
 def _sid_store(opcode: str, register: int) -> str:
     """Spec tokens for an absolute store to SID register ``$D400 + register``."""
-    addr = reg.SID_BASE + register
+    addr = SID_BASE + register
     return f"{opcode} {addr & 0xFF:02X} {addr >> 8:02X}"
 
 
@@ -58,7 +59,7 @@ def _sid_store(opcode: str, register: int) -> str:
 # V1/V2 pulse+freq operands and writes $D400..$D406, ending in a JMP. This
 # is the same anchor sidid keys "DefMon" on. ``??`` tokens are wildcard bytes
 # (per-tune relocated operands / immediate values); the SID write targets are
-# derived from ``pysidtracker.registers`` rather than baked-in address literals.
+# derived from ``vagrant_moses.memmap`` rather than baked-in address literals.
 _SIG_SPEC = " ".join(
     (
         "A2 ?? A9 ??",
@@ -106,7 +107,7 @@ def prg_replay(raw: bytes) -> Optional[Tuple[int, int]]:
         ``(load, player_base)`` or ``None`` when ``raw`` carries no defMON
         player with a consistent data base (e.g. a ``$1800`` workfile).
     """
-    if raw[:4] in (b"PSID", b"RSID") or len(raw) < 4:
+    if raw[:4] in (PSID_MAGIC, RSID_MAGIC) or len(raw) < 4:
         return None
     load, body = parse_prg(raw)
     match = find_code_first(body, _SIG_PATTERN, start=0, end=len(body))

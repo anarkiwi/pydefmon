@@ -9,7 +9,7 @@ when the local tree is present.
 import unittest
 
 from pysidtracker import SidImage
-from pysidtracker.header import write_psid
+from pypsid import write_psid
 
 from pydefmon._sid_format import SIGNATURE, depack_replay, find_signature
 from pydefmon.defmon import DefmonError, DefmonSong, DefmonSidParser

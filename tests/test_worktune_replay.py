@@ -10,7 +10,7 @@ Fixtures are cached, never committed; tests skip when unreachable.
 import unittest
 
 from pysidtracker import SidImage, song_frames
-from pysidtracker.header import write_psid
+from pypsid import write_psid
 from pysidtracker.testing import resolve_tune
 
 from pydefmon import _packer

@@ -20,10 +20,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Union
 
+from pypsid import write_psid
 from pysidtracker import EmuPlayer, SidImage, SidParseError
 from pysidtracker import registers as reg
 from pysidtracker.cadence import playroutine_cadence
-from pysidtracker.header import write_psid
 from pysidtracker.playspec import SpecError, SpecPlayer
 
 from pydefmon import _sid_format

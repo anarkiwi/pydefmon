@@ -16,9 +16,9 @@ import unittest
 
 from pysidtracker import (
     DEFAULT_WRITE_SPACING,
-    SID_REG_COUNT,
     SidParseError,
 )
+from vagrant_moses.sidorder import REGS as SID_REG_COUNT
 
 from pydefmon import (
     RegWrite,

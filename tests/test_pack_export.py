@@ -8,7 +8,7 @@ parse to the matching ``.sid``'s structural model and play byte-exactly like it.
 import unittest
 
 from pysidtracker import SidImage, song_frames
-from pysidtracker.header import write_psid
+from pypsid import write_psid
 from pysidtracker.testing import resolve_tune
 
 from pydefmon import _packer

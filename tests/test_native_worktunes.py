@@ -12,7 +12,7 @@ from pysidtracker.emu import EmulatorUnavailable
 from pydefmon import DefmonSong
 from pydefmon.defmon import GATE_PAT_BASE, GATE_PATTERN_MARKER, GATE_SONG_POSITION
 from pydefmon._worktune_oracle import load_worktune
-from tests._support import editor_image_bytes, fixture_path
+from tests._support import WORKTUNES, editor_image_bytes, fixture_path
 
 # (xform $715E, pat-base $715F, marker $7162); (1, 1, 1) is covered by test_unpacked_matches_defmon_load.
 _GATES = (
@@ -31,19 +31,6 @@ def _with_gates(raw: bytes, gates: tuple[int, int, int]) -> bytes:
     song.snapshot[GATE_PAT_BASE] = gates[1]
     song.snapshot[GATE_PATTERN_MARKER] = gates[2]
     return song.to_bytes()
-
-
-_WORKTUNES = (
-    "automatas2017.prg",
-    "dansa_in.prg",
-    "f7sus4_ngc1277.prg",
-    "glow_worm.prg",
-    "hive_machines.prg",
-    "matsam0t.prg",
-    "mondaynight2017.prg",
-    "radio_robon95.prg",
-    "vacuole.prg",
-)
 
 
 def _dest_top(body: bytes) -> int:
@@ -65,7 +52,7 @@ class TestNativeWorktunes(unittest.TestCase):
 
     def _worktunes(self):
         names = []
-        for n in _WORKTUNES:
+        for n in WORKTUNES:
             try:
                 fixture_path(n)
                 names.append(n)
@@ -75,6 +62,23 @@ class TestNativeWorktunes(unittest.TestCase):
             self.skipTest("no worktune fixtures available (offline runner)")
         return names
 
+    def _assert_matches_defmon_load(self, prg: bytes, what: str):
+        """``unpacked_snapshot()`` of ``prg`` equals defMON's own ``$CEB2`` LOAD of it
+        over the codec's write range, ``$1800..``top``."""
+        try:
+            ref = load_worktune(self.editor, prg)
+        except EmulatorUnavailable:
+            self.skipTest("6502 backend unavailable")
+        got = bytes(DefmonSong.from_bytes(prg).unpacked_snapshot())
+        top = _dest_top(prg[2:])
+        n = top - 0x1800 + 1
+        self.assertEqual(
+            got[:n],
+            ref[:n],
+            f"{what}: unpacked_snapshot differs from defMON's own LOAD over "
+            f"$1800..${top - 1:04X}",
+        )
+
     def test_unpacked_matches_defmon_load(self):
         """``unpacked_snapshot()`` equals defMON's own ``$CEB2`` LOAD result.
 
@@ -83,19 +87,7 @@ class TestNativeWorktunes(unittest.TestCase):
         RAM rather than authored data, so they are outside the codec's write range.
         """
         for name in self._worktunes():
-            raw = fixture_path(name).read_bytes()
-            try:
-                ref = load_worktune(self.editor, raw)
-            except EmulatorUnavailable:
-                self.skipTest("6502 backend unavailable")
-            got = bytes(DefmonSong.from_bytes(raw).unpacked_snapshot())
-            n = _dest_top(raw[2:]) - 0x1800 + 1
-            self.assertEqual(
-                got[:n],
-                ref[:n],
-                f"{name}: unpacked_snapshot differs from defMON's own LOAD over "
-                f"$1800..${_dest_top(raw[2:]) - 1:04X}",
-            )
+            self._assert_matches_defmon_load(fixture_path(name).read_bytes(), name)
 
     def test_round_trip_preserves_post_load_model(self):
         """``to_bytes`` -> ``from_bytes`` -> ``unpacked_snapshot`` is stable."""
@@ -118,18 +110,8 @@ class TestNativeWorktunes(unittest.TestCase):
         for name in self._worktunes():
             raw = fixture_path(name).read_bytes()
             for gates in _GATES:
-                prg = _with_gates(raw, gates)
-                try:
-                    ref = load_worktune(self.editor, prg)
-                except EmulatorUnavailable:
-                    self.skipTest("6502 backend unavailable")
-                got = bytes(DefmonSong.from_bytes(prg).unpacked_snapshot())
-                n = _dest_top(prg[2:]) - 0x1800 + 1
-                self.assertEqual(
-                    got[:n],
-                    ref[:n],
-                    f"{name} gates={gates}: gated post-LOAD passes differ from "
-                    f"defMON's own LOAD over $1800..${_dest_top(prg[2:]) - 1:04X}",
+                self._assert_matches_defmon_load(
+                    _with_gates(raw, gates), f"{name} gates={gates}"
                 )
 
     def test_gates_persist_through_to_bytes(self):

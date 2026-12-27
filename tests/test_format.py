@@ -24,14 +24,7 @@ from pydefmon.defmon import DefmonSong, PatternEvent
 from pydefmon.defmon_player import DefmonPlayer
 from pydefmon.format import _metadata, defmon_format
 
-from tests._support import synthetic_replay
-
-
-def _real_defmon_sid_or_skip(test):
-    path = resolve_tune("MUSICIANS/I/Ilkke/Glow_Worm.sid")
-    if path is None:
-        test.skipTest("no real defMON .sid reachable (offline)")
-    return path.read_bytes()
+from tests._support import synthetic_replay, tune_or_skip
 
 
 class TestDefmonFormat(unittest.TestCase):
@@ -43,8 +36,7 @@ class TestDefmonFormat(unittest.TestCase):
     def test_metadata_from_replay_header(self):
         song = DefmonSong()
         song.image_bytes = synthetic_replay()  # a valid PSID header
-        name, author, released, load, init, play = _metadata(song)
-        self.assertEqual((load, init, play), (0x1000, 0x1000, 0x1020))
+        self.assertEqual(_metadata(song)[3:], (0x1000, 0x1000, 0x1020))
 
     def test_metadata_export_prg_uses_located_player(self):
         song = DefmonSong()
@@ -100,7 +92,7 @@ class TestDefmonFormatViaGenericCli(unittest.TestCase):
     """Recognition + info/reglog/wav through the generic pysidtracker CLI."""
 
     def setUp(self):
-        self.raw = _real_defmon_sid_or_skip(self)
+        self.raw = tune_or_skip("MUSICIANS/I/Ilkke/Glow_Worm.sid")
         self.fmt = defmon_format()
         self.parser = maincli.build_parser([self.fmt])
 

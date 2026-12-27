@@ -109,6 +109,10 @@ STEREO_ENABLE = 0x715D - LOAD_ADDRESS  # $00 mono / $01 stereo (2SID)
 SID2_BASE_LO = 0x7164 - LOAD_ADDRESS  # SID#2 register base, lo
 SID2_BASE_HI = 0x7165 - LOAD_ADDRESS  # SID#2 register base, hi
 
+# The three per-song-step arranger pages of each chip (voices 1-3, voices 4-6).
+_SID1_ARRANGERS = (0x1B00, 0x1C00, 0x1D00)
+_SID2_ARRANGERS = (0x6E00, 0x6F00, 0x7000)
+
 # Prehistoric 2008 builds (56/60 blocks): raw worktune saves at $1700, no $D6C9 codec.
 PREHISTORIC_LOAD_ADDRESS = 0x1700
 PREHISTORIC_WORKTUNE_ERROR = (
@@ -622,9 +626,7 @@ class DefmonSong:
         the per-tune tempo (NMI period). Combined with
         :attr:`sub_frame_count`, the main-tick rate is
         ``cia2_timer × sub_frame_count`` cycles per player advance."""
-        lo = self.snapshot[CIA2_TIMER_LO]
-        hi = self.snapshot[CIA2_TIMER_HI]
-        return lo | (hi << 8)
+        return self._get16(CIA2_TIMER_LO)
 
     @property
     def sub_frame_count(self) -> int:
@@ -642,9 +644,10 @@ class DefmonSong:
         """``$7164``/``$7165`` -- the SID#2 register base as a 16-bit word
         (``lo | hi << 8``); the legal mappings are ``$D4xx``/``$D5xx``/
         ``$DExx``/``$DFxx`` with the low byte a ``$20`` multiple."""
-        lo = self.snapshot[SID2_BASE_LO]
-        hi = self.snapshot[SID2_BASE_HI]
-        return lo | (hi << 8)
+        return self._get16(SID2_BASE_LO)
+
+    def _get16(self, lo_off: int) -> int:
+        return self.snapshot[lo_off] | (self.snapshot[lo_off + 1] << 8)
 
     def _set16(self, lo_off: int, value: int) -> None:
         self.snapshot[lo_off] = value & 0xFF
@@ -766,17 +769,13 @@ class DefmonSong:
         ):
             if val is not None and not 0 <= val <= 0x7F:
                 raise ValueError(f"{name} pattern index must be 0..127, got {val}")
-        OFF_1B = 0x1B00 - LOAD_ADDRESS
-        OFF_1C = 0x1C00 - LOAD_ADDRESS
-        OFF_1D = 0x1D00 - LOAD_ADDRESS
-        self.snapshot[OFF_1B + y] = v1
-        self.snapshot[OFF_1C + y] = v2
-        self.snapshot[OFF_1D + y] = v3
-        for arr, val in (
-            (0x6E00, v4),
-            (0x6F00, v5),
-            (0x7000, v6),
-        ):
+        self._write_step(y, _SID1_ARRANGERS, (v1, v2, v3))
+        self._write_step(y, _SID2_ARRANGERS, (v4, v5, v6))
+
+    def _write_step(self, y: int, arrangers, values) -> None:
+        """Write ``values`` to song step ``y`` of one chip's three arrangers,
+        leaving the arranger of a ``None`` value untouched."""
+        for arr, val in zip(arrangers, values):
             if val is not None:
                 self.snapshot[arr - LOAD_ADDRESS + y] = val
 
@@ -800,15 +799,10 @@ class DefmonSong:
             raise ValueError(f"jump target must be 0..255, got {target}")
         if not 0 <= count <= 255:
             raise ValueError(f"loop count must be 0..255, got {count}")
-        OFF_1B = 0x1B00 - LOAD_ADDRESS
-        OFF_1C = 0x1C00 - LOAD_ADDRESS
-        OFF_1D = 0x1D00 - LOAD_ADDRESS
-        self.snapshot[OFF_1B + y] = 0xFF
-        self.snapshot[OFF_1C + y] = target
-        self.snapshot[OFF_1D + y] = count
+        row = (0xFF, target, count)
+        self._write_step(y, _SID1_ARRANGERS, row)
         if stereo:
-            for arr, val in ((0x6E00, 0xFF), (0x6F00, target), (0x7000, count)):
-                self.snapshot[arr - LOAD_ADDRESS + y] = val
+            self._write_step(y, _SID2_ARRANGERS, row)
 
     # ---- sidTAB row metadata (JP / DL) ----
 
@@ -1404,17 +1398,20 @@ class PatternEvent:
     def delay(cls, duration: int = 1) -> "PatternEvent":
         """Build a pure-delay event: no gates fired, a ``duration + 2``
         tick wait before the next event."""
-        if not 0 <= duration <= 0x0F:
-            raise ValueError(f"duration must be 0..15, got {duration}")
-        return cls(duration & 0x0F, 0, 0, 0)
+        return cls._gateless(0, duration)
 
     @classmethod
     def alt_end(cls, duration: int = 0) -> "PatternEvent":
         """Build a pattern-end / song-advance trigger (alt-event).
         Place at event 31 to cleanly hand off to the next song step."""
+        return cls._gateless(cls.FLAG_ALT, duration)
+
+    @classmethod
+    def _gateless(cls, flag: int, duration: int) -> "PatternEvent":
+        """An event firing no gate: ``flag`` with a 0..15 ``duration``."""
         if not 0 <= duration <= 0x0F:
             raise ValueError(f"duration must be 0..15, got {duration}")
-        return cls(cls.FLAG_ALT | (duration & 0x0F), 0, 0, 0)
+        return cls(flag | duration, 0, 0, 0)
 
     @classmethod
     def silent_pattern(cls) -> list["PatternEvent"]:

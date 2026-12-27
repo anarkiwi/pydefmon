@@ -88,8 +88,8 @@ _DATA_BASE_FROM_SIGNATURE = 0x7DE
 def find_signature(mem, start: int = 0, end: int = 0x10000) -> int:
     """Return the address of defMON's replay signature in ``mem``, or ``-1``.
 
-    ``mem`` is a 64 KiB image (e.g. :attr:`SidImage.mem`). The masked scan is
-    delegated to :func:`pysidtracker.find_code_first`, which now accepts the raw
+    ``mem`` is a whole-memory image (e.g. :attr:`SidImage.mem`). The masked scan is
+    delegated to :func:`pysidtracker.find_code_first`, which accepts the raw
     buffer directly, over the shared :class:`~pysidtracker.CodePattern`.
     """
     match = find_code_first(mem, _SIG_PATTERN, start=start, end=end)
@@ -187,6 +187,25 @@ def _has_pattern_data(snap: bytearray) -> bool:
     return False
 
 
+def replay_snapshot(
+    image: SidImage, signature: Optional[int], reconstruct
+) -> Optional[bytes]:
+    """The snapshot ``reconstruct(signature)`` builds, as bytes.
+
+    ``signature`` is the player-signature address, scanned for when ``None``.
+    Returns ``None`` if ``image`` has no signature, ``reconstruct`` maps no
+    layout (returns ``None``), or no arranger-referenced pattern has a body.
+    """
+    if signature is None:
+        signature = find_signature(image.mem)
+    if signature < 0:
+        return None
+    snap = reconstruct(signature)
+    if snap is None or not _has_pattern_data(snap):
+        return None
+    return bytes(snap)
+
+
 def depack_replay(image: SidImage, signature: Optional[int] = None) -> Optional[bytes]:
     """Reconstruct the editor-layout snapshot from a defMON ``.sid`` replay.
 
@@ -198,12 +217,8 @@ def depack_replay(image: SidImage, signature: Optional[int] = None) -> Optional[
     ``signature`` is the player-signature address when the caller already
     located it (:func:`find_signature`); otherwise it is scanned for here.
     """
-    if signature is None:
-        signature = find_signature(image.mem)
-    if signature < 0:
-        return None
-    data_base = signature + _DATA_BASE_FROM_SIGNATURE
-    snap = _reconstruct(image, data_base)
-    if not _has_pattern_data(snap):
-        return None
-    return bytes(snap)
+    return replay_snapshot(
+        image,
+        signature,
+        lambda at: _reconstruct(image, at + _DATA_BASE_FROM_SIGNATURE),
+    )

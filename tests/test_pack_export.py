@@ -7,9 +7,8 @@ parse to the matching ``.sid``'s structural model and play byte-exactly like it.
 
 import unittest
 
-from pysidtracker import SidImage, song_frames
 from pypsid import write_psid
-from pysidtracker.testing import resolve_tune
+from pysidtracker import SidImage, song_frames
 
 from pydefmon import _packer
 from pydefmon._sid_format import find_signature, prg_replay
@@ -17,7 +16,7 @@ from pydefmon.defmon import STANDARD_SNAPSHOT_SIZE, DefmonParseError, DefmonSong
 from pydefmon.defmon_player import DefmonPlayer
 from pydefmon.format import _metadata
 
-from tests._support import editor_image_bytes, fixture_path
+from tests._support import editor_image_bytes, fixture_path, tune_or_skip
 
 _DANSA = "dansa_in.prg"
 _SID = "MUSICIANS/G/Goto80/Dansa_in.sid"
@@ -52,16 +51,10 @@ class TestPackExport(unittest.TestCase):
             raise unittest.SkipTest("defMON editor image (packing oracle) unreachable")
         try:
             worktune = fixture_path(_DANSA).read_bytes()
-        except FileNotFoundError:
-            raise unittest.SkipTest(f"worktune fixture {_DANSA} unreachable")
+        except FileNotFoundError as exc:
+            raise unittest.SkipTest(f"worktune fixture {_DANSA} unreachable") from exc
         cls.raw = _pack_raw(editor, worktune)
         cls.exe = _pack_exe(editor, worktune)
-
-    def _sid(self) -> bytes:
-        path = resolve_tune(_SID)
-        if path is None:
-            self.skipTest("HVSC Dansa_in.sid unreachable")
-        return path.read_bytes()
 
     def test_raw_loads_and_carries_the_player(self):
         self.assertEqual(self.raw[:2], (0x1000).to_bytes(2, "little"))
@@ -84,13 +77,13 @@ class TestPackExport(unittest.TestCase):
     def test_raw_snapshot_matches_hvsc_sid(self):
         self.assertEqual(
             bytes(DefmonSong.from_bytes(self.raw).snapshot),
-            bytes(DefmonSong.from_bytes(self._sid()).snapshot),
+            bytes(DefmonSong.from_bytes(tune_or_skip(_SID)).snapshot),
         )
 
     def test_exe_snapshot_matches_hvsc_sid(self):
         self.assertEqual(
             bytes(DefmonSong.from_bytes(self.exe).snapshot),
-            bytes(DefmonSong.from_bytes(self._sid()).snapshot),
+            bytes(DefmonSong.from_bytes(tune_or_skip(_SID)).snapshot),
         )
 
     def test_raw_player_renders(self):
@@ -114,7 +107,7 @@ class TestPackExport(unittest.TestCase):
 
     def test_sid_stripped_to_raw_prg_roundtrips(self):
         """A .sid with its header stripped, re-prefixed as a raw PRG, still parses."""
-        data = self._sid()
+        data = tune_or_skip(_SID)
         img = SidImage.from_bytes(data)
         prg = img.load.to_bytes(2, "little") + bytes(img.image)
         self.assertEqual(
@@ -143,8 +136,8 @@ class TestPackExportPlayer(unittest.TestCase):
             raise unittest.SkipTest("defMON editor image (packing oracle) unreachable")
         try:
             worktune = fixture_path(_DANSA).read_bytes()
-        except FileNotFoundError:
-            raise unittest.SkipTest(f"worktune fixture {_DANSA} unreachable")
+        except FileNotFoundError as exc:
+            raise unittest.SkipTest(f"worktune fixture {_DANSA} unreachable") from exc
         image, _end = _packer.pack(editor, worktune)
         cls.psid = write_psid(
             load=0x1000, init=0x1000, play=0x1003, image=image, flags=0x20

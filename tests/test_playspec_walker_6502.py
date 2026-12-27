@@ -2,38 +2,21 @@
 
 Random arranger pages, pointer tables, cursor and loop state are written into a
 real tune; the walker runs once on the CPU and once as the spec on a copy of the
-same memory, and the whole 64 KiB, outside the stack page, must agree.
+same memory, and all of memory outside the stack page, must agree.
 """
 
 import random
 
 import pytest
 
-from pysidtracker import SidImage
-from pysidtracker.emu import run_to_rts_until
-from pysidtracker.playspec import compile_program, elaborate, parse
-from pysidtracker.playspec.pyexec import controls
-from pysidtracker.testing import resolve_tune
+from pysidtracker.playspec import parse
 
-from pydefmon import DefmonPlayer
-from pydefmon.spec import spec_text, WALKER_BLOCK, player_base, walker_binding
+from pydefmon.spec import spec_text, WALKER_BLOCK, walker_binding
+
+from tests._support import tune_or_skip
+from tests._support.specblock import TUNES, SpecBlock
 
 SPEC = parse(spec_text("defmon_walker"))
-TUNES = (
-    "MUSICIANS/I/Ilkke/Glow_Worm.sid",
-    "MUSICIANS/D/Demsky_Martin/Acid_Bassline.sid",
-    "MUSICIANS/D/Dex-D/Short_Dream.sid",
-    "MUSICIANS/I/Ilkke/Klotokok.sid",
-)
-STACK = range(0x100, 0x200)
-CPU_SP = 0xF0
-
-
-def _tune(relpath: str) -> bytes:
-    path = resolve_tune(relpath)
-    if path is None:
-        pytest.skip(f"tune {relpath} unavailable (offline, not cached)")
-    return path.read_bytes()
 
 
 def _arranger_page(rng):
@@ -46,18 +29,8 @@ def _arranger_page(rng):
 
 @pytest.mark.parametrize("relpath", TUNES)
 def test_walker_spec_equals_the_6502_walker(relpath):
-    data = _tune(relpath)
-    image = SidImage.from_bytes(data)
-    flat = bytearray(0x10000)
-    flat[image.load : image.load + len(image.image)] = image.image
-    base = player_base(flat, image.load, image.load + len(image.image))
-    binding = walker_binding(base)
-    player = DefmonPlayer(data)
-    # pylint: disable=protected-access
-    mpu, bus, mem = player._mpu, player._obs, player._mem
-    first, after = (base + off for off in WALKER_BLOCK)
-    program = elaborate(SPEC, binding)
-    frame, rng = compile_program(program), random.Random(1)
+    block = SpecBlock(tune_or_skip(relpath), SPEC, walker_binding, WALKER_BLOCK)
+    bus, binding, rng = block.bus, block.binding, random.Random(1)
     for _ in range(400):
         for name in ("v1", "v2", "v3"):
             for row, value in enumerate(_arranger_page(rng)):
@@ -69,17 +42,4 @@ def test_walker_spec_equals_the_6502_walker(relpath):
         bus[binding["cursor"]] = cursor
         bus[binding["owner"]] = rng.choice((cursor, cursor, 0, rng.randrange(256)))
         bus[binding["count"]] = rng.choice((0, 1, 2, rng.randrange(256)))
-        spec_mem = bytearray(mem)
-        frame(
-            spec_mem.__getitem__,
-            spec_mem.__setitem__,
-            controls(program),
-            None,
-            {name[4:]: 0 for name in program.inputs},
-        )
-        mpu.sp = CPU_SP
-        assert run_to_rts_until(mpu, bus, first, 0, {after}, 100_000)
-        differing = [
-            hex(a) for a in range(0x10000) if a not in STACK and mem[a] != spec_mem[a]
-        ]
-        assert not differing, differing[:8]
+        block.assert_agree()

@@ -56,9 +56,8 @@ from pydefmon._layout import (
 )
 from pydefmon._sid_format import (
     _SIG_SPEC as SIG_SPEC,
-    _has_pattern_data,
     _referenced_patterns,
-    find_signature,
+    replay_snapshot,
 )
 
 # The player's own control flow, from the signature: the SID-write band of voice 1
@@ -176,15 +175,9 @@ def decode_replay(image: SidImage, signature: Optional[int] = None) -> Optional[
     arranger-referenced pattern produced a body). ``signature`` is the
     player-signature address when the caller already located it.
     """
-    mem = image.mem
-    if signature is None:
-        signature = find_signature(mem)
-    if signature < 0:
-        return None
-    tb = find_tables(image, signature)
-    if tb is None:
-        return None
-    snap = _reconstruct(image, tb)
-    if not _has_pattern_data(snap):
-        return None
-    return bytes(snap)
+
+    def reconstruct(at: int) -> Optional[bytearray]:
+        tb = find_tables(image, at)
+        return None if tb is None else _reconstruct(image, tb)
+
+    return replay_snapshot(image, signature, reconstruct)

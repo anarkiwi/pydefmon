@@ -14,8 +14,8 @@ from typing import List, Optional, Tuple
 
 from jennings.assembler import Assembler
 from jennings.devices.mpu6502 import MPU
-from pysidtracker import native_decrunch
 from pypsid import write_psid
+from pysidtracker import native_decrunch
 from pysidtracker.testing import (
     TuneFetchError,
     default_cache,
@@ -69,6 +69,30 @@ def corpus_relpaths() -> List[str]:
 def resolve_corpus() -> List[Tuple[str, Path]]:
     """Every listed DefMon tune resolved to a local file; unreachable ones omitted."""
     return [(rel, p) for rel in corpus_relpaths() if (p := resolve_tune(rel))]
+
+
+#: The editor worktunes the defMON release ships (:func:`fixture_path` names).
+WORKTUNES = (
+    "automatas2017.prg",
+    "dansa_in.prg",
+    "f7sus4_ngc1277.prg",
+    "glow_worm.prg",
+    "hive_machines.prg",
+    "matsam0t.prg",
+    "mondaynight2017.prg",
+    "radio_robon95.prg",
+    "vacuole.prg",
+)
+
+
+def tune_or_skip(relpath: str) -> bytes:
+    """The HVSC tune ``relpath``; skips the test when it is unreachable."""
+    import pytest  # pylint: disable=import-outside-toplevel
+
+    path = resolve_tune(relpath)
+    if path is None:
+        pytest.skip(f"tune {relpath} unavailable (offline, not cached)")
+    return path.read_bytes()
 
 
 # The official defMON V20201008 release on csdb (https://csdb.dk/release/?id=196474),
@@ -273,8 +297,7 @@ def every_call_player(data: bytes, *, subtune: "int | None" = None):
     from functools import partial
     from unittest import mock
 
-    import pysidtracker.oracle as oracle
-    from pysidtracker import EmuPlayer
+    from pysidtracker import EmuPlayer, oracle
     from pysidtracker.emu import run_to_rts, wire_mpu
 
     class EveryCall(EmuPlayer):

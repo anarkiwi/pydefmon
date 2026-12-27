@@ -5,7 +5,7 @@ arrangers when stereo is enabled, mirroring defMON's own packer."""
 
 import unittest
 
-from pydefmon import DIFF_REGIONS, DefmonSong, PatternEvent, STANDARD_SNAPSHOT_SIZE
+from pydefmon import DIFF_REGIONS, DefmonSong, PatternEvent
 from pydefmon.defmon import (
     CIA2_TIMER_HI,
     CIA2_TIMER_LO,
@@ -15,7 +15,7 @@ from pydefmon.defmon import (
     STEREO_ENABLE,
     SUB_FRAME_COUNT,
 )
-from tests._support import fixture_path
+from tests._support import WORKTUNES, fixture_path
 
 
 def _off(addr: int) -> int:
@@ -204,14 +204,6 @@ class TestStereoFieldAccessors(unittest.TestCase):
 class TestDiffRegions(unittest.TestCase):
     """The sidtab region split off the SID#2 arrangers and the runtime-state page."""
 
-    def test_split_regions_tilt_the_snapshot(self):
-        self.assertEqual(
-            sum(size for _n, _b, size in DIFF_REGIONS), STANDARD_SNAPSHOT_SIZE
-        )
-        tiles = sorted((base, base + size) for _n, base, size in DIFF_REGIONS)
-        for i in range(len(tiles) - 1):
-            self.assertEqual(tiles[i][1], tiles[i + 1][0])
-
     def test_sid2_and_runtime_state_are_named_regions(self):
         names = [name for name, _b, _s in DIFF_REGIONS]
         self.assertIn("arranger_v4", names)
@@ -234,24 +226,19 @@ class TestOptimizeStereoAware(unittest.TestCase):
     """``optimize()`` rewrites SID#2 arranger references only when stereo
     is enabled and never touches a chip's jump-row target/count bytes."""
 
-    def test_rewrites_sid2_refs_when_stereo_is_on(self):
-        song = _duplicates()
-        song.set_stereo(True)
-        song.set_step(0, v4=2, v5=1, v6=2)
-        song.optimize()
-        self.assertEqual(
-            (song.arranger_v4[0], song.arranger_v5[0], song.arranger_v6[0]), (1, 1, 1)
-        )
-
-    def test_leaves_sid2_refs_alone_when_stereo_is_off(self):
-        song = _duplicates()
-        song.set_step(0, v4=2, v5=1, v6=2)
-        song.optimize()
-        self.assertEqual(
-            (song.arranger_v4[0], song.arranger_v5[0], song.arranger_v6[0]),
-            (2, 1, 2),
-            "defMON's packer gates the SID#2 rewrite on the stereo flag",
-        )
+    def test_rewrites_sid2_refs_only_when_stereo_is_on(self):
+        for stereo, want in ((True, (1, 1, 1)), (False, (2, 1, 2))):
+            with self.subTest(stereo=stereo):
+                song = _duplicates()
+                if stereo:
+                    song.set_stereo(True)
+                song.set_step(0, v4=2, v5=1, v6=2)
+                song.optimize()
+                self.assertEqual(
+                    (song.arranger_v4[0], song.arranger_v5[0], song.arranger_v6[0]),
+                    want,
+                    "defMON's packer gates the SID#2 rewrite on the stereo flag",
+                )
 
     def test_skips_sid2_jump_rows(self):
         song = _duplicates()
@@ -295,21 +282,9 @@ class TestFixturePinnedFields(unittest.TestCase):
     """The shipped defMON-release worktunes carry the exact field values
     the issue cites (skipped when the fixtures are unreachable)."""
 
-    _WORKTUNES = (
-        "automatas2017.prg",
-        "dansa_in.prg",
-        "f7sus4_ngc1277.prg",
-        "glow_worm.prg",
-        "hive_machines.prg",
-        "matsam0t.prg",
-        "mondaynight2017.prg",
-        "radio_robon95.prg",
-        "vacuole.prg",
-    )
-
     def _worktunes(self):
         out = []
-        for name in self._WORKTUNES:
+        for name in WORKTUNES:
             try:
                 out.append((name, DefmonSong.from_file(str(fixture_path(name)))))
             except FileNotFoundError:

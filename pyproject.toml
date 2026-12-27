@@ -97,3 +97,6 @@ roots = ["pydefmon", "scripts", "tests"]
 strict-roots = true
 strict-reasons = true
 vectorize = true
+
+[tool.pysayme.allow]
+"pydefmon/defmon_player.py:DefmonPlayer.__init__ -> tests/_support/__init__.py:_emu_player" = "The reference 6502 player takes its init, play and subtune from the SID header on its own. Taking them from DefmonPlayer would make the oracle depend on the code under test."

@@ -20,15 +20,7 @@ from tqdm import tqdm
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
-from tests._support import every_call_player  # noqa: E402
-
-#: The bits of each SID register the chip ignores.
-UNUSED = {3: 0x0F, 10: 0x0F, 17: 0x0F, 21: 0x07}
-
-
-def audible(registers) -> tuple:
-    """The 25 ``registers`` with the bits the chip ignores cleared."""
-    return tuple(r & UNUSED.get(i, 0xFF) for i, r in enumerate(registers))
+from tests._support import audible, every_call_player  # noqa: E402
 
 
 def compare(job) -> tuple:

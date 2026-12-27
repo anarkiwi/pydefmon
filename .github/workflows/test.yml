@@ -36,7 +36,7 @@ jobs:
 
       - name: Run pytest (xdist + coverage)
         run: >-
-          pytest -n auto --cov=pydefmon --cov-report=term-missing
+          pytest -n auto -p no:pysayme --cov=pydefmon --cov-report=term-missing
           --cov-fail-under=85 tests
 
   lint:
@@ -54,6 +54,13 @@ jobs:
         run: black --check --target-version py312 pydefmon scripts tests
       - name: pylint
         run: pylint pydefmon scripts
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pysayme
+          key: pysayme-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}
+          restore-keys: pysayme-${{ runner.os }}-
+      - name: pysayme
+        run: pysayme check --behaviour
 
   oracle:
     # Byte-exact comparison of DefmonPlayer's jennings render against the sidtrace

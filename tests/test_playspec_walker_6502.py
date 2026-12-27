@@ -2,7 +2,7 @@
 
 Random arranger pages, pointer tables, cursor and loop state are written into a
 real tune; the walker runs once on the CPU and once as the spec on a copy of the
-same memory, and all of memory outside the stack page, must agree.
+same memory, and all of memory outside the stack page must agree.
 """
 
 import random

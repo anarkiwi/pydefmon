@@ -2,7 +2,7 @@
 
 Random voice records and routing and filter-mode operands are written into a real
 tune; the band runs once on the CPU and once as the spec on a copy of the same
-memory, and all of memory outside the stack page, must agree.
+memory, and all of memory outside the stack page must agree.
 """
 
 import random

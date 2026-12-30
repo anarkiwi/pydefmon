@@ -17,7 +17,7 @@ from tqdm import tqdm
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from awhbitahl.coverage import EXEC, FALLTHRU, TAKEN  # noqa: E402
+from deity_informant_evidence.coverage import EXEC, FALLTHRU, TAKEN  # noqa: E402
 from pysidtracker.testing import (
     resolve_tune,
 )  # noqa: E402

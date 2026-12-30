@@ -5,7 +5,7 @@ every branch's two ways. A trial writes a random state into every variable of th
 and the tables its code reads, within what the player's own data can hold (opcode bytes hold
 the opcodes the code patches in, arranger rows are play rows or jumps to play rows, pointers
 lead into a pool of random stream bytes), binds the spec to that memory, runs the routine from
-an entry on a jennings :class:`~awhbitahl.coverage.CoverageMPU` and the spec on a copy of
+an entry on a jennings :class:`~deity_informant_evidence.coverage.CoverageMPU` and the spec on a copy of
 the memory, and reports which of the code the CPU ran and where the SID and the variables
 differ.
 """
@@ -15,12 +15,18 @@ from __future__ import annotations
 import random
 from typing import Dict, List, Set, Tuple
 
-from awhbitahl.coverage import EXEC, FALLTHRU, TAKEN, CoverageMap, CoverageMPU
-from cloudchaymber.flow.graph import successors
-from cloudchaymber.isa import is_branch
+from deity_informant_evidence.coverage import (
+    EXEC,
+    FALLTHRU,
+    TAKEN,
+    CoverageMap,
+    CoverageMPU,
+)
+from deity_informant_analysis.flow.graph import successors
+from deity_informant_6502.isa import is_branch
 from pysidtracker import SidImage
 from pysidtracker.emu import run_to_rts
-from pysidtracker.playspec import compile_program, elaborate
+from pysidtracker.playspec import compile_program, elaborate, parse
 from pysidtracker.playspec.pyexec import controls
 
 from pydefmon import DefmonPlayer
@@ -30,6 +36,7 @@ from pydefmon.spec import (
     entry_base,
     player_places,
     spec as play_spec,
+    spec_text,
     state_addresses,
     variable_addresses,
 )
@@ -75,11 +82,6 @@ MUTANTS = (
 
 def mutated_spec(old: str, new: str):
     """The spec with the one change ``old`` -> ``new``."""
-    from pysidtracker.playspec import parse  # pylint: disable=import-outside-toplevel
-    from pydefmon.spec import (
-        spec_text,
-    )  # pylint: disable=import-outside-toplevel
-
     text = spec_text("defmon")
     assert old in text, old
     return parse(text.replace(old, new, 1))

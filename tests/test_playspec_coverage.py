@@ -13,9 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from awhbitahl.coverage import EXEC, FALLTHRU, TAKEN
+from deity_informant_evidence.coverage import EXEC, FALLTHRU, TAKEN
 from pysidtracker import SidImage
-from pysidtracker.playspec import parse
 from pysidtracker.testing import resolve_tune
 
 from pydefmon import DefmonPlayer
@@ -69,11 +68,9 @@ def test_a_changed_spec_differs_on_the_states_of_some_tune(old, new):
         routine = Routine(path.read_bytes(), spec=mutated)
         if any(routine.trial(seed)[1] for seed in SEEDS[relpath]["seeds"]):
             return
-    (
+    if not any(resolve_tune(rel) for rel in SEEDS):
         pytest.skip("no tune available")
-        if not any(resolve_tune(rel) for rel in SEEDS)
-        else pytest.fail(f"no tune's states tell the spec from {old!r} -> {new!r}")
-    )
+    pytest.fail(f"no tune's states tell the spec from {old!r} -> {new!r}")
 
 
 def test_the_player_is_spec_backed_on_each_tune():

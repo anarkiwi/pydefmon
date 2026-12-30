@@ -11,6 +11,8 @@ concurrency:
 
 jobs:
   test:
+    env:
+      FIXTURECACHE_OFFLINE: "1"
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -36,7 +38,7 @@ jobs:
 
       - name: Run pytest (xdist + coverage)
         run: >-
-          pytest -n auto -p no:pysayme --cov=pydefmon --cov-report=term-missing
+          pytest -n auto --dist=worksteal -p no:pysayme --cov=pydefmon --cov-report=term-missing
           --cov-fail-under=85 tests
 
   lint:
@@ -63,6 +65,8 @@ jobs:
         run: pysayme check --behaviour
 
   oracle:
+    env:
+      FIXTURECACHE_OFFLINE: "1"
     # Byte-exact comparison of DefmonPlayer's jennings render against the sidtrace
     # sidplayfp oracle over real HVSC defMON tunes. Never skipped: a failed HVSC
     # download or oracle render fails the job.
@@ -83,7 +87,7 @@ jobs:
           sidtrace: "true"
           tunes: tests/test_oracle_hvsc.py tests/_support/pathdiff_xfails.json
       - name: Oracle comparison (never skipped)
-        run: pytest -m oracle -n auto
+        run: pytest -m oracle -n auto --dist=worksteal
 
   build:
     runs-on: ubuntu-latest

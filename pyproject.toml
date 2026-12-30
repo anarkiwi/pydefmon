@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pydefmon"
-version = "0.18.0"
+version = "0.19.0"
 description = "Python implementation of the defMON C64 tracker's file format and register-level player."
 readme = "README.md"
 license = { text = "GPL-3.0-or-later" }
@@ -27,8 +27,8 @@ classifiers = [
 dependencies = [
     "lark>=1.2",
     "pypsid>=0.1.1",
-    "pysidtracker>=0.69.0",
-    "vagrant-moses>=0.34.0",
+    "pysidtracker>=0.81.0",
+    "vagrant-moses>=0.70.0",
 ]
 
 [project.optional-dependencies]
@@ -43,9 +43,9 @@ dev = [
     "build",
     "twine",
     "zstandard",
-    "jennings>=0.40.0",
-    "awhbitahl>=0.7.4",
-    "cloudchaymber>=0.14.0",
+    "jennings>=0.59.0",
+    "deity-informant-evidence[coverage]>=0.1.0,<0.2",
+    "deity-informant-6502>=0.2.0,<0.3", "deity-informant-analysis[nmos]>=0.2.0,<0.3",
 ]
 
 [project.urls]

@@ -28,7 +28,7 @@ dependencies = [
     "lark>=1.2",
     "pypsid>=0.1.1",
     "pysidtracker>=0.81.0",
-    "vagrant-moses>=0.70.0",
+    "retrochipmap>=0.1.0",
 ]
 
 [project.optional-dependencies]

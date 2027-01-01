@@ -18,7 +18,7 @@ from pysidtracker import (
     DEFAULT_WRITE_SPACING,
     SidParseError,
 )
-from vagrant_moses.sidorder import REGS as SID_REG_COUNT
+from retrochipmap.c64 import SID_WRITABLE as SID_REG_COUNT
 
 from pydefmon import (
     RegWrite,

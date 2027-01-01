@@ -37,7 +37,7 @@ from typing import List, Optional, Tuple
 
 from pypsid import PSID_MAGIC, RSID_MAGIC
 from pysidtracker import CodePattern, SidImage, find_code_first, parse_prg
-from vagrant_moses.memmap import SID_BASE
+from retrochipmap.c64 import SID_BASE
 
 from pydefmon._layout import (
     LOAD_ADDRESS,
@@ -59,7 +59,7 @@ def _sid_store(opcode: str, register: int) -> str:
 # V1/V2 pulse+freq operands and writes $D400..$D406, ending in a JMP. This
 # is the same anchor sidid keys "DefMon" on. ``??`` tokens are wildcard bytes
 # (per-tune relocated operands / immediate values); the SID write targets are
-# derived from ``vagrant_moses.memmap`` rather than baked-in address literals.
+# derived from ``retrochipmap.c64`` rather than baked-in address literals.
 _SIG_SPEC = " ".join(
     (
         "A2 ?? A9 ??",

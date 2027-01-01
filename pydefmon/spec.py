@@ -18,7 +18,7 @@ from typing import Mapping
 
 from pysidtracker import CodePattern, find_code_all, find_code_first
 from pysidtracker.playspec import Spec, parse
-from vagrant_moses.memmap import SID_BASE
+from retrochipmap.c64 import SID_BASE
 
 from pydefmon._sid_format import (
     _SIG_SPEC,

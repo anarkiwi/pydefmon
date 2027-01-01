@@ -73,7 +73,7 @@ from pypsid import PSID_MAGIC, RSID_MAGIC, write_psid
 from pysidtracker import BaseSidParser, SidError, SidImage, SidParseError, parse_prg
 from pysidtracker.facets import Entry, Variant
 from pysidtracker.locate import STATIC, Strategy, locate
-from vagrant_moses.memmap import PAL
+from retrochipmap.c64 import PAL
 
 from pydefmon import _packer
 from pydefmon._load_format import (
